@@ -256,6 +256,16 @@ describe('fallback utan releasedatum', () => {
   })
 })
 
+describe('standardkonfiguration', () => {
+  it('utan manuella releasedatum är vecka 0 första bekräftade bokningen', () => {
+    const bookings = [
+      booking({ created: '2026-04-20 10:00:00', status: 'WAITING' }),
+      booking({ created: '2026-04-22 10:00:00', priceAgreed: 1000 }),
+    ]
+    expect(resolveWeekZero('HT26', bookings)).toEqual({ date: '2026-04-22', source: 'firstBooking' })
+  })
+})
+
 describe('procent', () => {
   it('matchar exemplet i ordern', () => {
     expect(percentDiff(412300, 389100)).toBe(6)

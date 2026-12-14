@@ -186,7 +186,7 @@ export function RevenueComparisonChart({
 
       <div className="mt-3 space-y-1 text-xs text-slate-500">
         <p>
-          X-axeln är veckor från kurssläpp.{' '}
+          X-axeln är veckor från terminens första bekräftade bokning.{' '}
           {visibleTerms.map((t) => weekZeroText(t.code, t.series!)).join(' · ')}
         </p>
         <p>Procent i tabell och tooltip = vald termin jämfört med den andra terminen samma vecka.</p>
@@ -215,8 +215,8 @@ function weekTicks(maxWeek: number): number[] {
 
 function weekZeroText(code: string, series: TermSeries): string {
   return series.weekZeroSource === 'release'
-    ? `${code}: vecka 0 = ${series.weekZero}`
-    : `${code}: vecka 0 = första bokningen ${series.weekZero} (inget releasedatum)`
+    ? `${code}: vecka 0 = ${series.weekZero} (releasedatum)`
+    : `${code}: vecka 0 = ${series.weekZero}`
 }
 
 function ComparisonTooltip({
