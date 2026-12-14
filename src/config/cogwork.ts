@@ -16,11 +16,10 @@ export const EVENT_BLOCK_IDS_BY_CODE: Record<string, string> = {
   VT27: '20430',
 }
 
-// Datum då ordinarie anmälan öppnade per termin (YYYY-MM-DD).
-// Saknas ett datum används terminens första bokning som vecka 0.
-export const TERM_RELEASE_DATES: Record<string, string> = {
-  HT26: '2026-04-27',
-}
+// Valfria releasedatum per termin (YYYY-MM-DD) för intäktsjämförelsen.
+// Tomt: vecka 0 är terminens första bekräftade (godkända) bokning. Lägg bara
+// in ett datum här om en termin behöver ett annat startdatum än det.
+export const TERM_RELEASE_DATES: Record<string, string> = {}
 
 export function getDefaultEventBlockId(date = new Date()): string {
   const year = String(date.getFullYear()).slice(2)

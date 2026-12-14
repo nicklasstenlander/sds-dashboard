@@ -25,10 +25,12 @@ export interface Goal {
 
 export interface CreateGoalInput {
   title:           string
-  description?:    string
+  /** null tömmer fältet vid uppdatering. */
+  description?:    string | null
   metric:          GoalMetric
   target:          number
-  event_block_id?: string
+  /** null = "Hela skolan" (tömmer en tidigare vald termin vid uppdatering). */
+  event_block_id?: string | null
   event_key?:      string
   deadline:        string
 }

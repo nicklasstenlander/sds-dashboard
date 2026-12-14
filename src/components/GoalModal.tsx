@@ -1,6 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { X, Trash2 } from 'lucide-react'
 import { useCreateGoal, useUpdateGoal, useDeleteGoal } from '../hooks/useGoals'
+import { useEventBlocks } from '../hooks/useEvents'
+import { blockIdToPeriodCode, codeToFullLabel, isPeriodCode } from '../utils/periods'
 import type { Goal, GoalMetric, CreateGoalInput } from '../services/goalsService'
 
 const METRIC_OPTIONS: { value: GoalMetric; label: string }[] = [
@@ -11,11 +13,10 @@ const METRIC_OPTIONS: { value: GoalMetric; label: string }[] = [
   { value: 'new_students',   label: 'Nya elever'         },
 ]
 
-const TERM_OPTIONS = [
-  { value: '',      label: 'Hela skolan'       },
-  { value: '18402', label: 'Vårterminen 2026'  },
-  { value: '19459', label: 'Höstterminen 2026' },
-]
+/** Fullt terminnamn för ett eventBlock, t.ex. "Vårterminen 2027". */
+function termLabel(code: string, fallback: string): string {
+  return isPeriodCode(code) ? codeToFullLabel(code) : fallback
+}
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -35,6 +36,22 @@ export function GoalModal({ isOpen, onClose, goal }: GoalModalProps) {
   const [eventBlockId,   setEventBlockId]   = useState('')
   const [deadline,       setDeadline]       = useState('')
   const [errors,         setErrors]         = useState<Record<string, string>>({})
+
+  // Samma terminlista som periodfiltret: terminer i events-svaret, terminer
+  // workern känner till och EVENT_BLOCK_IDS_BY_CODE. Nya terminer dyker upp
+  // utan kodändring.
+  const { data: blocks = [] } = useEventBlocks()
+  const termOptions = useMemo(() => {
+    const options = [
+      { value: '', label: 'Hela skolan' },
+      ...blocks.map((b) => ({ value: String(b.id), label: termLabel(b.code, b.name) })),
+    ]
+    // Ett befintligt mål kan peka på en termin som inte längre listas.
+    if (eventBlockId && !options.some((o) => o.value === eventBlockId)) {
+      options.push({ value: eventBlockId, label: termLabel(blockIdToPeriodCode(eventBlockId), `Termin ${eventBlockId}`) })
+    }
+    return options
+  }, [blocks, eventBlockId])
 
   const create = useCreateGoal()
   const update = useUpdateGoal()
@@ -74,10 +91,11 @@ export function GoalModal({ isOpen, onClose, goal }: GoalModalProps) {
     if (!validate()) return
     const input: CreateGoalInput = {
       title: title.trim(),
-      description: description.trim() || undefined,
+      // null (inte undefined) så att workern tömmer fälten vid redigering.
+      description: description.trim() || null,
       metric,
       target: Number(target),
-      event_block_id: eventBlockId || undefined,
+      event_block_id: eventBlockId || null,
       deadline,
     }
     try {
@@ -176,7 +194,7 @@ export function GoalModal({ isOpen, onClose, goal }: GoalModalProps) {
               onChange={e => setEventBlockId(e.target.value)}
               className="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-brand-accent/40"
             >
-              {TERM_OPTIONS.map(o => (
+              {termOptions.map(o => (
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
             </select>
