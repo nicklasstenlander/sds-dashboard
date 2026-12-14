@@ -288,7 +288,7 @@ function ComparisonTable({
     },
     { label: 'Aviserat totalt (hela terminen)', value: (s) => s?.aviserat, unit: 'kr' },
     { label: 'Mottaget totalt', value: (s) => s?.mottaget, unit: 'kr' },
-    { label: 'Antal godkända bokningar', value: (s) => s?.acceptedCount, unit: 'st' },
+    { label: 'Antal godkända (platser)', value: (s) => s?.acceptedCount, unit: 'st' },
   ]
 
   return (
