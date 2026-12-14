@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import { PeriodFilter } from '../components/PeriodFilter'
 import { BookingsChart } from '../components/BookingsChart'
 import { CategoryChart } from '../components/CategoryChart'
+import { RevenueComparisonChart } from '../components/RevenueComparisonChart'
 import { EventsTable, type CourseFilter } from '../components/EventsTable'
 import { CourseDetailPanel } from '../components/CourseDetailPanel'
 import { BookingListPanel } from '../components/BookingListPanel'
@@ -27,6 +28,7 @@ import { bookingTicketQuantity, buildCourseChangeInfoByParticipant, buildCourseM
 import { getDefaultEventBlockId } from '../config/cogwork'
 import type { Booking, Event } from '../types/cogwork'
 import { StatCell } from '../components/StatCell'
+import { computeRevenueKPIs } from '../utils/revenue'
 
 interface DashboardProps {
   darkMode: boolean
@@ -221,6 +223,14 @@ export function Dashboard({ darkMode, onToggleDarkMode }: DashboardProps) {
     return blockNameToCode(block.name)
   }, [clientPeriodCode, eventBlockId, eventBlocks.data])
 
+  // Vald termins periodkod för intäktsjämförelsen ("" när "Alla terminer" är vald).
+  const selectedTermCode = useMemo(() => {
+    if (!eventBlockId) return ''
+    if (clientPeriodCode) return clientPeriodCode
+    const code = blockIdToPeriodCode(eventBlockId) || periodLabel
+    return isPeriodCode(code) ? code : ''
+  }, [eventBlockId, clientPeriodCode, periodLabel])
+
   const panelTitles = { total: 'Alla anmälda', antagna: 'Antagna', ejBetalda: 'Ej betalda' }
 
   const filteredForPanel = useMemo(() => {
@@ -414,6 +424,15 @@ export function Dashboard({ darkMode, onToggleDarkMode }: DashboardProps) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <BookingsChart bookings={statisticalBookings} loading={allDataQuery.isLoading} />
         <CategoryChart events={statisticalEvents} bookings={statisticalBookings} loading={allDataQuery.isLoading} />
+        {canSeeFinancials && (
+          <RevenueComparisonChart
+            bookings={goalBookings}
+            loading={goalBookingsLoading}
+            selectedCode={selectedTermCode}
+            eventIdToBlockId={eventIdToBlockId}
+            categoryFilterActive={Boolean(categoryFilter)}
+          />
+        )}
       </div>
 
       <EventsTable
@@ -603,18 +622,6 @@ function computeBookingKPIs(bookings: import('../types/cogwork').Booking[]) {
     ejBetalda,
     vantarAterkoppling,
   }
-}
-
-function computeRevenueKPIs(bookings: import('../types/cogwork').Booking[]) {
-  let mottaget = 0
-  let aviserat = 0
-  for (const b of bookings) {
-    if (b.payment?.paid === true && b.payment.amountPaid)
-      mottaget += b.payment.amountPaid
-    if (b.payment?.priceAgreed && isAcceptedBooking(b))
-      aviserat += b.payment.priceAgreed
-  }
-  return { mottaget, aviserat }
 }
 
 function eventMatchesPeriod(event: Event, periodCode: string): boolean {
