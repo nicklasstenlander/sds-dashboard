@@ -19,6 +19,8 @@ export const EVENT_BLOCK_IDS_BY_CODE: Record<string, string> = {
 // Datum då ordinarie anmälan öppnade per termin (YYYY-MM-DD).
 // Saknas ett datum används terminens första bokning som vecka 0.
 export const TERM_RELEASE_DATES: Record<string, string> = {
+  HT25: '2025-04-28',
+  VT26: '2025-11-10',
   HT26: '2026-04-27',
 }
 
