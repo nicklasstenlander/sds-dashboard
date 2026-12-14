@@ -207,13 +207,17 @@ var worker_default = {
       const id = url.pathname.split("/")[2];
       const body = await request.json();
       const { title, description, metric, target, event_block_id, event_key, deadline, archived } = body;
+      // description och event_block_id går att tömma: skickas fältet (även som
+      // null eller "") skrivs det, saknas det behålls det gamla värdet. Annars
+      // gick ett mål inte att flytta från en termin tillbaka till "Hela skolan".
+      const sent = (key) => Object.prototype.hasOwnProperty.call(body, key);
       await env.DB.prepare(
         `UPDATE goals SET
           title = COALESCE(?, title),
-          description = COALESCE(?, description),
+          description = CASE WHEN ? THEN ? ELSE description END,
           metric = COALESCE(?, metric),
           target = COALESCE(?, target),
-          event_block_id = COALESCE(?, event_block_id),
+          event_block_id = CASE WHEN ? THEN ? ELSE event_block_id END,
           event_key = COALESCE(?, event_key),
           deadline = COALESCE(?, deadline),
           archived = COALESCE(?, archived),
@@ -221,10 +225,12 @@ var worker_default = {
          WHERE id = ?`
       ).bind(
         title ?? null,
-        description ?? null,
+        sent("description") ? 1 : 0,
+        description || null,
         metric ?? null,
         target ?? null,
-        event_block_id ?? null,
+        sent("event_block_id") ? 1 : 0,
+        event_block_id ? String(event_block_id) : null,
         event_key ?? null,
         deadline ?? null,
         archived ?? null,

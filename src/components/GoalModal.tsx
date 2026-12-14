@@ -91,10 +91,11 @@ export function GoalModal({ isOpen, onClose, goal }: GoalModalProps) {
     if (!validate()) return
     const input: CreateGoalInput = {
       title: title.trim(),
-      description: description.trim() || undefined,
+      // null (inte undefined) så att workern tömmer fälten vid redigering.
+      description: description.trim() || null,
       metric,
       target: Number(target),
-      event_block_id: eventBlockId || undefined,
+      event_block_id: eventBlockId || null,
       deadline,
     }
     try {
