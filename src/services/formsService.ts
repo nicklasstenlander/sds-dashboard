@@ -223,8 +223,12 @@ export async function submitForm(formId: string, answers: Record<string, unknown
   const respondentName = findAnswerValue(answers, fields, ['name', 'namn']) ?? null
   const respondentEmail = findTypedAnswerValue(answers, fields, 'email') ?? null
   const respondentPhone = findTypedAnswerValue(answers, fields, 'phone') ?? null
+  // Anonymous inserts cannot SELECT the new row (RLS), so the client creates the id
+  // and sends it with the confirmation request. Returning would break public submits.
+  const submissionId = createSubmissionId()
 
   const { error } = await supabase.from('form_submissions').insert({
+    ...(submissionId ? { id: submissionId } : {}),
     form_id: formId,
     respondent_name: respondentName,
     respondent_email: respondentEmail,
@@ -236,14 +240,21 @@ export async function submitForm(formId: string, answers: Record<string, unknown
   if (error) throw error
 
   if (respondentEmail) {
-    void sendFormConfirmation(formId, respondentEmail)
+    void sendFormConfirmation(formId, respondentEmail, submissionId)
   }
 }
 
-async function sendFormConfirmation(formId: string, email: string): Promise<void> {
+function createSubmissionId(): string | undefined {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return undefined
+}
+
+async function sendFormConfirmation(formId: string, email: string, submissionId?: string): Promise<void> {
   try {
     const { error } = await supabase.functions.invoke('send-form-confirmation', {
-      body: { formId, email },
+      body: submissionId ? { formId, email, submissionId } : { formId, email },
     })
     if (error) {
       console.error('Kunde inte skicka bekräftelsemejl:', error)

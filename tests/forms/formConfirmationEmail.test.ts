@@ -31,6 +31,34 @@ describe('form confirmation email', () => {
     expect(email.html).toContain('lang="sv"')
   })
 
+  it('renders a branded, email-client-safe HTML layout', () => {
+    const email = buildFormConfirmationEmail({
+      formTitle: 'Öppet Hus VT27',
+      participantName: 'Alex Andersson',
+      courses: [
+        { label: 'Showjazz', dayTime: 'Lördag 10:00-10:30', level: '7-9 år' },
+        { label: 'Barnbalett', dayTime: 'Lördag 10:30-11:00', location: 'Sal 1', level: '5-7 år' },
+        { label: 'Dansmix', dayTime: 'Lördag 11:30-12:00', level: '5-7 år' },
+      ],
+    })
+
+    expect(email.html).toContain('https://core.sollentunadansochscenskola.se/logo.png')
+    expect(email.html).toContain('alt="Sollentuna Dans &amp; Scenskola"')
+    expect(email.html).toContain('width="88"')
+    expect(email.html).toContain('height="88"')
+    expect(email.html).toContain('#CFDED2')
+    expect(email.html).toContain('#F4D1CE')
+    expect(email.html).toContain('#DD5C86')
+    expect(email.html).toContain('#1A2E2E')
+    expect(email.html).toContain('Elev')
+    expect(email.html).toContain('Valda kurser och tider')
+    expect(email.html).toContain('role="presentation"')
+    expect(email.html).toContain('info@sollentunadansochscenskola.se')
+    expect(email.html).toContain('https://www.sollentunadansochscenskola.se')
+    expect(email.text).toContain('info@sollentunadansochscenskola.se')
+    expect(email.text).toContain('https://www.sollentunadansochscenskola.se')
+  })
+
   it('follows the Swedish copy rules', () => {
     const email = buildFormConfirmationEmail({
       formTitle: 'Öppet Hus VT27',
@@ -40,9 +68,18 @@ describe('form confirmation email', () => {
     const copy = `${email.subject}\n${email.text}`
 
     expect(copy.toLowerCase()).not.toMatch(/\blek/)
+    expect(email.html.toLowerCase()).not.toMatch(/\blek/)
     for (const line of email.text.split('\n')) {
       const trimmed = line.trim()
-      if (!trimmed || trimmed === 'Hej,' || trimmed.startsWith('•') || trimmed.startsWith('Vänliga') || trimmed.startsWith('Sollentuna')) continue
+      if (
+        !trimmed ||
+        trimmed === 'Hej,' ||
+        trimmed.startsWith('•') ||
+        trimmed.startsWith('Vänliga') ||
+        trimmed.startsWith('Sollentuna') ||
+        trimmed.startsWith('info@') ||
+        trimmed.startsWith('https://')
+      ) continue
       expect(trimmed).toMatch(/^(Du|Ditt barn|Ni)\b/)
     }
   })
