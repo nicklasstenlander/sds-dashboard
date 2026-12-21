@@ -24,15 +24,17 @@ const SCHOOL_EMAIL = 'info@sollentunadansochscenskola.se'
 const SCHOOL_WEBSITE = 'https://www.sollentunadansochscenskola.se'
 const LOGO_URL = 'https://core.sollentunadansochscenskola.se/logo.png'
 
-const COLOR_CANVAS = '#CFDED2'
+const COLOR_CANVAS = '#F7F7F8'
 const COLOR_CARD = '#FFFFFF'
-const COLOR_TEXT = '#1A2E2E'
-const COLOR_TEXT_STRONG = '#0F0005'
-const COLOR_MUTED = '#3D5252'
+const COLOR_FOOTER = '#FAFAFB'
+const COLOR_BORDER = '#ECECEF'
+const COLOR_TEXT = '#18181B'
+const COLOR_TEXT_STRONG = '#1A1A1A'
+const COLOR_MUTED = '#52525B'
+const COLOR_BLUSH = '#FDF6F5'
 const COLOR_PINK_SOFT = '#F4D1CE'
 const COLOR_PINK = '#DD5C86'
-const COLOR_MINT = '#CFDED2'
-const FONT_STACK = "Arial, Helvetica, sans-serif"
+const FONT_STACK = 'Arial, Helvetica, sans-serif'
 
 export function defaultFromEmail(): string {
   return DEFAULT_FROM_EMAIL
@@ -143,27 +145,27 @@ function buildHtmlEmail(input: {
     </div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLOR_CANVAS}" style="background-color:${COLOR_CANVAS}; margin:0; padding:0; width:100%;">
       <tr>
-        <td align="center" style="padding:28px 12px;">
+        <td align="center" style="padding:32px 12px;">
           <table role="presentation" class="sds-shell" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px; max-width:600px;">
             <tr>
-              <td class="sds-card" bgcolor="${COLOR_CARD}" style="background-color:${COLOR_CARD}; border-radius:20px; overflow:hidden; border:1px solid ${COLOR_PINK_SOFT};">
+              <td class="sds-card" bgcolor="${COLOR_CARD}" style="background-color:${COLOR_CARD}; border-radius:16px; overflow:hidden; border:1px solid ${COLOR_BORDER};">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                   <tr>
-                    <td bgcolor="${COLOR_PINK}" style="background-color:${COLOR_PINK}; height:6px; line-height:6px; font-size:0;">&nbsp;</td>
+                    <td bgcolor="${COLOR_PINK}" style="background-color:${COLOR_PINK}; height:3px; line-height:3px; font-size:0;">&nbsp;</td>
                   </tr>
                   <tr>
-                    <td class="sds-pad" align="center" style="padding:28px 36px 8px 36px;">
-                      <img src="${LOGO_URL}" alt="${escapeHtml(SCHOOL_NAME)}" width="88" height="88" style="display:block; width:88px; height:88px; margin:0 auto; border:0;" />
-                      <p style="margin:14px 0 0 0; font-family:${FONT_STACK}; font-size:13px; letter-spacing:0.08em; text-transform:uppercase; color:${COLOR_MUTED};">
+                    <td class="sds-pad" align="center" style="padding:32px 40px 8px 40px;">
+                      <img src="${LOGO_URL}" alt="${escapeHtml(SCHOOL_NAME)}" width="80" height="80" style="display:block; width:80px; height:80px; margin:0 auto; border:0;" />
+                      <p style="margin:14px 0 0 0; font-family:${FONT_STACK}; font-size:12px; letter-spacing:0.08em; text-transform:uppercase; color:${COLOR_MUTED};">
                         ${escapeHtml(SCHOOL_NAME)}
                       </p>
                     </td>
                   </tr>
                   <tr>
-                    <td class="sds-pad" style="padding:18px 36px 8px 36px;">
+                    <td class="sds-pad" style="padding:20px 40px 8px 40px;">
                       <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                         <tr>
-                          <td bgcolor="${COLOR_MINT}" style="background-color:${COLOR_MINT}; border-radius:999px; padding:6px 12px; font-family:${FONT_STACK}; font-size:12px; font-weight:bold; color:${COLOR_TEXT};">
+                          <td bgcolor="${COLOR_BLUSH}" style="background-color:${COLOR_BLUSH}; border:1px solid ${COLOR_PINK_SOFT}; border-radius:999px; padding:5px 12px; font-family:${FONT_STACK}; font-size:12px; font-weight:bold; color:${COLOR_PINK};">
                             Bekräftelse
                           </td>
                         </tr>
@@ -174,7 +176,7 @@ function buildHtmlEmail(input: {
                     </td>
                   </tr>
                   <tr>
-                    <td class="sds-pad" style="padding:12px 36px 8px 36px; font-family:${FONT_STACK}; font-size:16px; line-height:1.6; color:${COLOR_TEXT};">
+                    <td class="sds-pad" style="padding:12px 40px 8px 40px; font-family:${FONT_STACK}; font-size:16px; line-height:1.65; color:${COLOR_TEXT};">
                       <p style="margin:0 0 14px 0;">Hej,</p>
                       <p style="margin:0 0 14px 0;">Du har skickat in din anmälan till ${escapeHtml(input.formTitle)}.</p>
                       ${input.participantName ? `<p style="margin:0 0 14px 0;">Du har anmält ${escapeHtml(input.participantName)}.</p>` : ''}
@@ -183,19 +185,19 @@ function buildHtmlEmail(input: {
                   </tr>
                   ${summaryHtml}
                   <tr>
-                    <td class="sds-pad" style="padding:8px 36px 28px 36px; font-family:${FONT_STACK}; font-size:16px; line-height:1.6; color:${COLOR_TEXT};">
+                    <td class="sds-pad" style="padding:8px 40px 32px 40px; font-family:${FONT_STACK}; font-size:16px; line-height:1.65; color:${COLOR_TEXT};">
                       <p style="margin:0 0 14px 0;">Du får den här bekräftelsen så att du har din anmälan sparad.</p>
                       <p style="margin:0;">Du kan svara på det här mejlet om du har frågor.</p>
                     </td>
                   </tr>
                   <tr>
-                    <td bgcolor="${COLOR_PINK_SOFT}" style="background-color:${COLOR_PINK_SOFT}; padding:22px 36px; font-family:${FONT_STACK};">
-                      <p style="margin:0 0 6px 0; font-size:14px; font-weight:bold; color:${COLOR_TEXT_STRONG};">${escapeHtml(SCHOOL_NAME)}</p>
-                      <p style="margin:0 0 4px 0; font-size:14px; line-height:1.5;">
-                        <a href="mailto:${SCHOOL_EMAIL}" style="color:${COLOR_TEXT}; text-decoration:underline;">${SCHOOL_EMAIL}</a>
+                    <td bgcolor="${COLOR_FOOTER}" style="background-color:${COLOR_FOOTER}; border-top:1px solid ${COLOR_BORDER}; padding:22px 40px; font-family:${FONT_STACK};">
+                      <p style="margin:0 0 6px 0; font-size:13px; font-weight:bold; color:${COLOR_TEXT};">${escapeHtml(SCHOOL_NAME)}</p>
+                      <p style="margin:0 0 4px 0; font-size:13px; line-height:1.5;">
+                        <a href="mailto:${SCHOOL_EMAIL}" style="color:${COLOR_MUTED}; text-decoration:none;">${SCHOOL_EMAIL}</a>
                       </p>
-                      <p style="margin:0; font-size:14px; line-height:1.5;">
-                        <a href="${SCHOOL_WEBSITE}" style="color:${COLOR_PINK}; text-decoration:underline;">www.sollentunadansochscenskola.se</a>
+                      <p style="margin:0; font-size:13px; line-height:1.5;">
+                        <a href="${SCHOOL_WEBSITE}" style="color:${COLOR_PINK}; text-decoration:none;">www.sollentunadansochscenskola.se</a>
                       </p>
                     </td>
                   </tr>
@@ -224,8 +226,8 @@ function buildSummaryCard(participantName: string, courses: ConfirmationCourse[]
     : ''
 
   return `<tr>
-    <td class="sds-pad" style="padding:8px 36px 16px 36px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLOR_MINT}" style="background-color:${COLOR_MINT}; border-radius:16px;">
+    <td class="sds-pad" style="padding:8px 40px 16px 40px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLOR_BLUSH}" style="background-color:${COLOR_BLUSH}; border:1px solid ${COLOR_PINK_SOFT}; border-radius:14px;">
         <tr>
           <td style="padding:20px 20px 18px 20px;">
             ${participantBlock}
@@ -243,11 +245,11 @@ function buildCourseRow(course: ConfirmationCourse, isLast: boolean): string {
     .filter((part): part is string => Boolean(part))
     .join(' · ')
 
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 ${isLast ? '0' : '10px'} 0;">
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 ${isLast ? '0' : '8px'} 0;">
     <tr>
-      <td bgcolor="${COLOR_CARD}" style="background-color:${COLOR_CARD}; border-radius:12px; padding:12px 14px; border-left:4px solid ${COLOR_PINK};">
+      <td bgcolor="${COLOR_CARD}" style="background-color:${COLOR_CARD}; border:1px solid ${COLOR_BORDER}; border-radius:10px; padding:12px 14px; border-left:3px solid ${COLOR_PINK};">
         <p style="margin:0; font-family:${FONT_STACK}; font-size:15px; font-weight:bold; color:${COLOR_TEXT_STRONG};">${escapeHtml(course.label.trim())}</p>
-        ${details ? `<p style="margin:4px 0 0 0; font-family:${FONT_STACK}; font-size:13px; line-height:1.45; color:${COLOR_TEXT};">${escapeHtml(details)}</p>` : ''}
+        ${details ? `<p style="margin:4px 0 0 0; font-family:${FONT_STACK}; font-size:13px; line-height:1.45; color:${COLOR_MUTED};">${escapeHtml(details)}</p>` : ''}
       </td>
     </tr>
   </table>`
