@@ -13,6 +13,11 @@ import {
   submissionMatchesRequest,
   type ConfirmationSubmissionRow,
 } from '../_shared/formConfirmationLookup.ts'
+import {
+  selectCourseChoiceCourses,
+  type ConfirmationFormField,
+  type ConfirmationFormOption,
+} from '../_shared/formConfirmationCourses.ts'
 
 interface ConfirmationRequest {
   formId?: unknown
@@ -268,26 +273,33 @@ async function loadSelectedCourses(
 ): Promise<ConfirmationCourse[]> {
   if (selectedKeys.length === 0) return []
 
+  const { data: fields, error: fieldsError } = await supabase
+    .from('form_fields')
+    .select('id, type')
+    .eq('form_id', formId)
+    .eq('type', 'course_choice')
+
+  if (fieldsError) throw fieldsError
+
+  const courseFields = (fields ?? []) as ConfirmationFormField[]
+  const fieldIds = courseFields.map((field) => field.id)
+  if (fieldIds.length === 0) return []
+
   const { data, error } = await supabase
     .from('form_options')
-    .select('key, label, day_time, location, level, sort_order')
+    .select('key, label, day_time, location, level, sort_order, field_id')
     .eq('form_id', formId)
     .in('key', selectedKeys)
+    .in('field_id', fieldIds)
     .order('sort_order')
 
   if (error) throw error
 
-  const byKey = new Map((data ?? []).map((option) => [option.key as string, option]))
-  return selectedKeys.flatMap((key) => {
-    const option = byKey.get(key)
-    if (!option) return []
-    return [{
-      label: String(option.label ?? key),
-      dayTime: option.day_time as string | null,
-      location: option.location as string | null,
-      level: option.level as string | null,
-    }]
-  })
+  return selectCourseChoiceCourses(
+    selectedKeys,
+    (data ?? []) as ConfirmationFormOption[],
+    courseFields,
+  )
 }
 
 async function sendResendEmail(input: {

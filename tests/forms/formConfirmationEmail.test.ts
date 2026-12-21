@@ -96,4 +96,15 @@ describe('form confirmation email', () => {
     expect(formatCourseLine({ label: 'Dansmix', dayTime: 'Lördag 11:30-12:00', location: null, level: '5-7 år' }))
       .toBe('Dansmix, Lördag 11:30-12:00, 5-7 år')
   })
+
+  it('omits the courses section when no courses are selected', () => {
+    const email = buildFormConfirmationEmail({
+      formTitle: 'Öppet Hus VT27',
+      participantName: 'Alex Andersson',
+      courses: [],
+    })
+
+    expect(email.text).not.toContain('Du har valt följande kurser och tider:')
+    expect(email.html).not.toContain('Valda kurser och tider')
+  })
 })
