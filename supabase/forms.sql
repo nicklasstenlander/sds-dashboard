@@ -6,6 +6,8 @@ create table if not exists public.forms (
   slug text not null unique,
   description text,
   status text not null default 'draft' check (status in ('draft', 'published', 'closed')),
+  enable_checkin boolean not null default false,
+  send_confirmation_email boolean not null default true,
   created_by uuid references auth.users(id) on delete set null default auth.uid(),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -53,11 +55,15 @@ create table if not exists public.form_submissions (
   selected_option_keys text[] not null default '{}',
   checked_in_at timestamptz,
   checked_in_by text,
+  confirmation_email_sent_at timestamptz,
   created_at timestamptz not null default now()
 );
 
+alter table public.forms add column if not exists enable_checkin boolean not null default false;
+alter table public.forms add column if not exists send_confirmation_email boolean not null default true;
 alter table public.form_submissions add column if not exists checked_in_at timestamptz;
 alter table public.form_submissions add column if not exists checked_in_by text;
+alter table public.form_submissions add column if not exists confirmation_email_sent_at timestamptz;
 
 create index if not exists forms_status_idx on public.forms(status);
 create index if not exists form_fields_form_id_idx on public.form_fields(form_id, sort_order);

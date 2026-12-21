@@ -1,8 +1,13 @@
-import { FormEvent, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { CheckCircle2, Loader2 } from 'lucide-react'
 import { usePublicForm, useSubmitForm } from '../hooks/useForms'
 import type { FormField, FormOption } from '../services/formsService'
+import {
+  isEmbeddedInIframe,
+  notifyPublicFormHeight,
+  notifyPublicFormSubmitted,
+} from '../utils/publicFormEmbed'
 
 export function PublicForm() {
   const { slug } = useParams()
@@ -11,6 +16,7 @@ export function PublicForm() {
   const [answers, setAnswers] = useState<Record<string, unknown>>({})
   const [submitted, setSubmitted] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const embedded = isEmbeddedInIframe()
 
   const optionsByField = useMemo(() => {
     const map = new Map<string, FormOption[]>()
@@ -19,6 +25,25 @@ export function PublicForm() {
     })
     return map
   }, [data?.options])
+
+  useEffect(() => {
+    document.documentElement.classList.remove('dark')
+    document.documentElement.style.colorScheme = 'light'
+  }, [])
+
+  useEffect(() => {
+    notifyPublicFormHeight()
+    if (!embedded) return
+
+    const observer = new ResizeObserver(() => {
+      notifyPublicFormHeight()
+    })
+    const shell = document.querySelector('[data-public-form-shell]')
+    if (shell) observer.observe(shell)
+    if (document.body) observer.observe(document.body)
+
+    return () => observer.disconnect()
+  }, [embedded, isLoading, isError, submitted, data, errors, answers])
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -30,11 +55,12 @@ export function PublicForm() {
 
     await submit.mutateAsync({ formId: data.form.id, answers, fields: data.fields })
     setSubmitted(true)
+    notifyPublicFormSubmitted()
   }
 
   if (isLoading) {
     return (
-      <PublicShell>
+      <PublicShell embedded={embedded}>
         <div className="flex items-center justify-center py-24">
           <Loader2 className="w-6 h-6 animate-spin text-brand-dark" />
         </div>
@@ -44,7 +70,7 @@ export function PublicForm() {
 
   if (isError || !data) {
     return (
-      <PublicShell>
+      <PublicShell embedded={embedded}>
         <div className="card p-8 text-center">
           <p className="text-lg font-bold text-brand-dark">Formuläret kunde inte hittas</p>
           <p className="mt-2 text-sm text-slate-500">Det kan vara stängt eller länken kan vara fel.</p>
@@ -55,9 +81,9 @@ export function PublicForm() {
 
   if (submitted) {
     return (
-      <PublicShell>
+      <PublicShell embedded={embedded}>
         <div className="card p-8 text-center">
-          <CheckCircle2 className="mx-auto mb-4 h-10 w-10 text-[#1e4025] dark:text-[var(--dark-positive)]" />
+          <CheckCircle2 className="mx-auto mb-4 h-10 w-10 text-[#1e4025]" />
           <p className="text-xl font-bold text-brand-dark">Tack, vi har tagit emot ditt svar.</p>
           <p className="mt-2 text-sm text-slate-500">Din anmälan är nu registrerad.</p>
         </div>
@@ -66,7 +92,7 @@ export function PublicForm() {
   }
 
   return (
-    <PublicShell>
+    <PublicShell embedded={embedded}>
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="space-y-2">
           <img src="logo.png" alt="SDS" className="h-10 w-10 object-contain" />
@@ -102,9 +128,9 @@ export function PublicForm() {
   )
 }
 
-function PublicShell({ children }: { children: React.ReactNode }) {
+function PublicShell({ children, embedded }: { children: React.ReactNode; embedded: boolean }) {
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6">
+    <div data-public-form-shell className={`${embedded ? '' : 'min-h-screen '}bg-slate-50 px-4 py-8 sm:px-6`}>
       <main className="mx-auto max-w-3xl">
         {children}
       </main>

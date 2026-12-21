@@ -1,0 +1,4 @@
+# Minimal Supabase config for Edge Functions. The Core project is linked separately.
+
+[functions.send-form-confirmation]
+verify_jwt = true

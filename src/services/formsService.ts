@@ -20,6 +20,7 @@ export interface DynamicForm {
   description: string | null
   status: FormStatus
   enable_checkin: boolean
+  send_confirmation_email: boolean
   created_at: string
   updated_at: string
 }
@@ -71,7 +72,7 @@ export interface FormBundle {
 }
 
 export interface FormEditorInput {
-  form: Pick<DynamicForm, 'title' | 'slug' | 'description' | 'status' | 'enable_checkin'>
+  form: Pick<DynamicForm, 'title' | 'slug' | 'description' | 'status' | 'enable_checkin' | 'send_confirmation_email'>
   fields: Array<Omit<FormField, 'id' | 'form_id'> & { id?: string; options?: Array<Omit<FormOption, 'id' | 'form_id' | 'field_id'> & { id?: string }> }>
 }
 
@@ -136,6 +137,7 @@ export async function saveForm(input: FormEditorInput, formId?: string): Promise
     description: input.form.description?.trim() || null,
     status: input.form.status,
     enable_checkin: input.form.enable_checkin,
+    send_confirmation_email: input.form.send_confirmation_email,
   }
 
   const { data: form, error: formError } = formId
@@ -232,6 +234,23 @@ export async function submitForm(formId: string, answers: Record<string, unknown
   })
 
   if (error) throw error
+
+  if (respondentEmail) {
+    void sendFormConfirmation(formId, respondentEmail)
+  }
+}
+
+async function sendFormConfirmation(formId: string, email: string): Promise<void> {
+  try {
+    const { error } = await supabase.functions.invoke('send-form-confirmation', {
+      body: { formId, email },
+    })
+    if (error) {
+      console.error('Kunde inte skicka bekräftelsemejl:', error)
+    }
+  } catch (error) {
+    console.error('Kunde inte skicka bekräftelsemejl:', error)
+  }
 }
 
 export async function checkInSubmission(
