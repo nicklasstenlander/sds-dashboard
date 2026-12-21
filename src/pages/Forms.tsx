@@ -15,9 +15,11 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { useCheckInSubmission, useFormBundle, useForms, useFormSubmissions, useSaveForm } from '../hooks/useForms'
+import { ConfirmDialog } from '../components/ConfirmDialog'
+import { useCheckInSubmission, useDeleteSubmissions, useFormBundle, useForms, useFormSubmissions, useSaveForm } from '../hooks/useForms'
 import { downloadCsv } from '../utils/csv'
-import { slugify, type FormField, type FormFieldType, type FormOption, type FormStatus } from '../services/formsService'
+import { slugify, type FormField, type FormFieldType, type FormOption, type FormStatus, type FormSubmission } from '../services/formsService'
+import { deleteConfirmationTitle, incompleteDeletionMessage, submissionLabel } from '../utils/formSubmissionDeletion'
 
 type ActiveTab = 'responses' | 'builder'
 type CheckInFilter = 'all' | 'checked_in' | 'not_checked_in'
@@ -75,7 +77,7 @@ const STATUS_LABELS: Record<FormStatus, string> = {
 }
 
 export function Forms() {
-  const { session, user, usingLegacyAuth } = useAuth()
+  const { session, user, profile, usingLegacyAuth } = useAuth()
   const formsQuery = useForms()
   const forms = formsQuery.data ?? []
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -86,6 +88,11 @@ export function Forms() {
   const submissionsQuery = useFormSubmissions(activeFormId)
   const saveForm = useSaveForm()
   const checkInSubmission = useCheckInSubmission(activeFormId)
+  const deleteSubmissions = useDeleteSubmissions(activeFormId)
+  const [selectedSubmissionIds, setSelectedSubmissionIds] = useState<Set<string>>(() => new Set())
+  const [pendingDelete, setPendingDelete] = useState<FormSubmission[]>([])
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [deleteNotice, setDeleteNotice] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [search, setSearch] = useState('')
   const [courseFilter, setCourseFilter] = useState('')
@@ -94,6 +101,14 @@ export function Forms() {
   const [formDraft, setFormDraft] = useState(() => newFormDraft())
   const [fields, setFields] = useState<EditorField[]>(() => defaultOpenHouseFields())
   const canManageForms = Boolean(session) && !usingLegacyAuth
+  // Databasen kräver samma roll, se policyn "Admins can delete submissions".
+  const canDeleteSubmissions = canManageForms && profile?.role === 'admin'
+
+  useEffect(() => {
+    setSelectedSubmissionIds(new Set())
+    setPendingDelete([])
+    setDeleteNotice(null)
+  }, [activeFormId])
 
   useEffect(() => {
     if (!isCreatingNew && !selectedId && forms.length > 0) setSelectedId(forms[0].id)
@@ -144,6 +159,37 @@ export function Forms() {
       ].some((value) => String(value ?? '').toLowerCase().includes(q))
     })
   }, [checkInFilter, courseFilter, enableCheckIn, search, submissions])
+
+  // Bara synliga rader räknas som markerade, så att ett filter aldrig döljer något som raderas.
+  const selectedSubmissions = filteredSubmissions.filter((submission) => selectedSubmissionIds.has(submission.id))
+
+  function toggleSubmissions(ids: string[], selected: boolean) {
+    setSelectedSubmissionIds((current) => {
+      const next = new Set(current)
+      ids.forEach((id) => selected ? next.add(id) : next.delete(id))
+      return next
+    })
+  }
+
+  function requestDelete(submissionsToDelete: FormSubmission[]) {
+    setDeleteError(null)
+    setDeleteNotice(null)
+    setPendingDelete(submissionsToDelete)
+  }
+
+  async function handleDelete() {
+    const ids = pendingDelete.map((submission) => submission.id)
+    try {
+      setDeleteError(null)
+      const deletedIds = await deleteSubmissions.mutateAsync(ids)
+      toggleSubmissions(deletedIds, false)
+      setPendingDelete([])
+      setDeleteNotice(incompleteDeletionMessage(ids.length, deletedIds.length))
+    } catch (error) {
+      console.error('Kunde inte radera formulärsvar:', error)
+      setDeleteError('Kunde inte radera. Kontrollera anslutningen och försök igen.')
+    }
+  }
 
   function startNewForm() {
     setIsCreatingNew(true)
@@ -312,6 +358,12 @@ export function Forms() {
                 loading={submissionsQuery.isLoading || bundleQuery.isLoading}
                 fields={bundleQuery.data?.fields ?? []}
                 submissions={filteredSubmissions}
+                totalCount={submissions.length}
+                canDelete={canDeleteSubmissions}
+                selectedSubmissions={selectedSubmissions}
+                deleteNotice={deleteNotice}
+                onToggle={toggleSubmissions}
+                onDelete={requestDelete}
                 optionsByKey={optionsByKey}
                 enableCheckIn={enableCheckIn}
                 search={search}
@@ -330,6 +382,24 @@ export function Forms() {
           </div>
         </section>
       </div>
+
+      {pendingDelete.length > 0 && (
+        <ConfirmDialog
+          title={deleteConfirmationTitle(pendingDelete)}
+          confirmLabel={pendingDelete.length === 1 ? 'Radera anmälan' : `Radera ${pendingDelete.length} anmälningar`}
+          busy={deleteSubmissions.isLoading}
+          error={deleteError}
+          onConfirm={handleDelete}
+          onCancel={() => setPendingDelete([])}
+        >
+          {pendingDelete.length > 1 && (
+            <ul className="mb-3 max-h-40 list-disc overflow-y-auto pl-5">
+              {pendingDelete.map((submission) => <li key={submission.id}>{submissionLabel(submission)}</li>)}
+            </ul>
+          )}
+          <p>Svaren och eventuell incheckning tas bort permanent. Det går inte att ångra.</p>
+        </ConfirmDialog>
+      )}
     </div>
   )
 }
@@ -595,6 +665,12 @@ function Responses({
   loading,
   fields,
   submissions,
+  totalCount,
+  canDelete,
+  selectedSubmissions,
+  deleteNotice,
+  onToggle,
+  onDelete,
   optionsByKey,
   enableCheckIn,
   search,
@@ -612,6 +688,12 @@ function Responses({
   loading: boolean
   fields: FormField[]
   submissions: ReturnType<typeof useFormSubmissions>['data']
+  totalCount: number
+  canDelete: boolean
+  selectedSubmissions: FormSubmission[]
+  deleteNotice: string | null
+  onToggle: (ids: string[], selected: boolean) => void
+  onDelete: (submissions: FormSubmission[]) => void
   optionsByKey: Map<string, FormOption | EditorOption>
   enableCheckIn: boolean
   search: string
@@ -627,8 +709,15 @@ function Responses({
   onExport: () => void
 }) {
   const rows = submissions ?? []
+  const selectedIds = new Set(selectedSubmissions.map((submission) => submission.id))
+  const allSelected = rows.length > 0 && selectedIds.size === rows.length
   return (
     <div>
+      {deleteNotice && (
+        <div role="alert" className="border-b border-red-100 bg-red-50 px-5 py-3 text-sm text-status-critical">
+          {deleteNotice}
+        </div>
+      )}
       {enableCheckIn && checkInError && (
         <div className="border-b border-red-100 bg-red-50 px-5 py-3 text-sm text-status-critical">
           {checkInError}
@@ -676,6 +765,25 @@ function Responses({
         </button>
       </div>
 
+      {!loading && totalCount > 0 && (
+        <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-2 text-sm text-slate-600">
+          <span aria-live="polite">
+            {rows.length === totalCount ? `${totalCount} svar` : `${rows.length} av ${totalCount} svar`}
+            {selectedIds.size > 0 && ` · ${selectedIds.size} markerade`}
+          </span>
+          {canDelete && selectedIds.size > 0 && (
+            <button
+              type="button"
+              onClick={() => onDelete(selectedSubmissions)}
+              className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-1.5 font-medium text-brand-accentDark transition-colors hover:border-brand-accent"
+            >
+              <Trash2 className="h-4 w-4" />
+              Radera markerade
+            </button>
+          )}
+        </div>
+      )}
+
       {loading ? (
         <div className="flex items-center justify-center py-16">
           <Loader2 className="h-5 w-5 animate-spin text-brand-dark" />
@@ -690,6 +798,19 @@ function Responses({
           <table className="w-full">
             <thead className="border-b border-slate-100 bg-slate-50/60">
               <tr>
+                {canDelete && (
+                  <th className="w-10 py-3 pl-5 text-left">
+                    <input
+                      type="checkbox"
+                      aria-label="Markera alla svar i listan"
+                      checked={allSelected}
+                      ref={(input) => { if (input) input.indeterminate = selectedIds.size > 0 && !allSelected }}
+                      onChange={(event) => onToggle(rows.map((row) => row.id), event.target.checked)}
+                      className="h-4 w-4 accent-brand-accentDark"
+                    />
+                  </th>
+                )}
+                {canDelete && <th className="w-10 py-3 pl-3"><span className="sr-only">Radera</span></th>}
                 <Th>Inskickad</Th>
                 <Th>Namn</Th>
                 <Th>Kontakt</Th>
@@ -701,6 +822,30 @@ function Responses({
             <tbody className="divide-y divide-slate-50">
               {rows.map((submission) => (
                 <tr key={submission.id} className="hover:bg-slate-50/60">
+                  {canDelete && (
+                    <td className="py-3 pl-5">
+                      <input
+                        type="checkbox"
+                        aria-label={`Markera anmälan för ${submissionLabel(submission)}`}
+                        checked={selectedIds.has(submission.id)}
+                        onChange={(event) => onToggle([submission.id], event.target.checked)}
+                        className="h-4 w-4 accent-brand-accentDark"
+                      />
+                    </td>
+                  )}
+                  {canDelete && (
+                    <td className="py-1 pl-1">
+                      <button
+                        type="button"
+                        onClick={() => onDelete([submission])}
+                        aria-label={`Radera anmälan för ${submissionLabel(submission)}`}
+                        title="Radera anmälan"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand-accentDark"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </td>
+                  )}
                   <td className="whitespace-nowrap px-5 py-3 text-sm text-slate-600">{formatDateTime(submission.submitted_at)}</td>
                   <td className="whitespace-nowrap px-5 py-3 text-sm font-medium text-brand-dark">{submission.respondent_name || '—'}</td>
                   <td className="whitespace-nowrap px-5 py-3 text-sm text-slate-600">

@@ -82,7 +82,7 @@ grant insert on public.form_submissions to anon;
 grant select, insert, update, delete on public.forms to authenticated;
 grant select, insert, update, delete on public.form_fields to authenticated;
 grant select, insert, update, delete on public.form_options to authenticated;
-grant select, insert, update on public.form_submissions to authenticated;
+grant select, insert, update, delete on public.form_submissions to authenticated;
 
 create or replace function public.set_updated_at()
 returns trigger
@@ -192,3 +192,17 @@ for update
 to authenticated
 using (true)
 with check (true);
+
+drop policy if exists "Admins can delete submissions" on public.form_submissions;
+create policy "Admins can delete submissions"
+on public.form_submissions
+for delete
+to authenticated
+using (
+  exists (
+    select 1
+    from public.user_profiles
+    where user_profiles.id = (select auth.uid())
+      and user_profiles.role::text = 'admin'
+  )
+);

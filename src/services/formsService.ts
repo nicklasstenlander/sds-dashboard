@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase'
+import { chunk } from '../utils/formSubmissionDeletion'
 
 export type FormStatus = 'draft' | 'published' | 'closed'
 
@@ -278,6 +279,22 @@ export async function checkInSubmission(
     .eq('id', submissionId)
 
   if (error) throw error
+}
+
+/** Raderar svaren och returnerar id:n som databasen faktiskt tog bort. */
+export async function deleteSubmissions(submissionIds: string[]): Promise<string[]> {
+  const deletedIds: string[] = []
+  for (const ids of chunk(submissionIds, 100)) {
+    const { data, error } = await supabase
+      .from('form_submissions')
+      .delete()
+      .in('id', ids)
+      .select('id')
+
+    if (error) throw error
+    deletedIds.push(...(data ?? []).map((row) => row.id as string))
+  }
+  return deletedIds
 }
 
 function findTypedAnswerValue(answers: Record<string, unknown>, fields: FormField[], type: FormFieldType): string | undefined {
