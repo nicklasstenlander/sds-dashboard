@@ -119,9 +119,18 @@ function AppShell() {
   }, [pathname, isAuthenticated, collapsed])
 
   useEffect(() => {
+    // Public forms are embedded on the light Squarespace site, so they always
+    // render in light mode and must not overwrite the admin theme preference.
+    if (isPublicForm) {
+      document.documentElement.classList.remove('dark')
+      document.documentElement.style.colorScheme = 'light'
+      return
+    }
+
+    document.documentElement.style.colorScheme = darkMode ? 'dark' : 'light'
     document.documentElement.classList.toggle('dark', darkMode)
     localStorage.setItem('sds-theme', darkMode ? 'dark' : 'light')
-  }, [darkMode])
+  }, [darkMode, isPublicForm])
 
   async function handleLogout() {
     await signOut()

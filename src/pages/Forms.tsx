@@ -28,6 +28,7 @@ interface FormDraft {
   description: string
   status: FormStatus
   enable_checkin: boolean
+  send_confirmation_email: boolean
 }
 
 interface EditorOption {
@@ -107,6 +108,7 @@ export function Forms() {
       description: bundleQuery.data.form.description ?? '',
       status: bundleQuery.data.form.status,
       enable_checkin: bundleQuery.data.form.enable_checkin ?? false,
+      send_confirmation_email: bundleQuery.data.form.send_confirmation_email ?? true,
     })
     setFields(toEditorFields(bundleQuery.data.fields, bundleQuery.data.options))
   }, [bundleQuery.data, isCreatingNew])
@@ -393,6 +395,15 @@ function Builder({
             className="h-4 w-4 rounded border-slate-300 text-brand-dark focus:ring-brand-accent/40"
           />
           Aktivera incheckning för detta formulär
+        </label>
+        <label className="flex items-center gap-2 text-sm text-slate-600 lg:col-span-2">
+          <input
+            type="checkbox"
+            checked={formDraft.send_confirmation_email}
+            onChange={(event) => onFormChange({ ...formDraft, send_confirmation_email: event.target.checked })}
+            className="h-4 w-4 rounded border-slate-300 text-brand-dark focus:ring-brand-accent/40"
+          />
+          Skicka bekräftelsemejl när någon fyller i formuläret
         </label>
       </div>
 
@@ -830,6 +841,7 @@ function newFormDraft() {
     description: '',
     status: 'draft' as FormStatus,
     enable_checkin: false,
+    send_confirmation_email: true,
   }
 }
 

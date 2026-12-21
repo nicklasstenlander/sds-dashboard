@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import {
+  buildFormConfirmationEmail,
+  defaultFromEmail,
+  defaultReplyToEmail,
+  formatCourseLine,
+} from '../../supabase/functions/_shared/formConfirmationEmail'
+
+describe('form confirmation email', () => {
+  it('uses the school info address as the default sender', () => {
+    expect(defaultFromEmail()).toBe('Sollentuna Dans & Scenskola <info@sollentunadansochscenskola.se>')
+    expect(defaultReplyToEmail()).toBe('info@sollentunadansochscenskola.se')
+  })
+
+  it('includes the form title, participant name, and selected classes', () => {
+    const email = buildFormConfirmationEmail({
+      formTitle: 'Öppet Hus VT27',
+      participantName: 'Alex Andersson',
+      courses: [
+        { label: 'Showjazz', dayTime: 'Lördag 10:00-10:30', level: '7-9 år' },
+        { label: 'Barnbalett', dayTime: 'Lördag 10:30-11:00', location: 'Sal 1', level: '5-7 år' },
+      ],
+    })
+
+    expect(email.subject).toBe('Din anmälan till Öppet Hus VT27')
+    expect(email.text).toContain('Du har skickat in din anmälan till Öppet Hus VT27.')
+    expect(email.text).toContain('Du har anmält Alex Andersson.')
+    expect(email.text).toContain('Showjazz, Lördag 10:00-10:30, 7-9 år')
+    expect(email.text).toContain('Barnbalett, Lördag 10:30-11:00, Sal 1, 5-7 år')
+    expect(email.html).toContain('Alex Andersson')
+    expect(email.html).toContain('lang="sv"')
+  })
+
+  it('follows the Swedish copy rules', () => {
+    const email = buildFormConfirmationEmail({
+      formTitle: 'Öppet Hus VT27',
+      participantName: 'Alex Andersson',
+      courses: [{ label: 'Showjazz', dayTime: 'Lördag 10:00-10:30' }],
+    })
+    const copy = `${email.subject}\n${email.text}`
+
+    expect(copy.toLowerCase()).not.toMatch(/\blek/)
+    for (const line of email.text.split('\n')) {
+      const trimmed = line.trim()
+      if (!trimmed || trimmed === 'Hej,' || trimmed.startsWith('•') || trimmed.startsWith('Vänliga') || trimmed.startsWith('Sollentuna')) continue
+      expect(trimmed).toMatch(/^(Du|Ditt barn|Ni)\b/)
+    }
+  })
+
+  it('formats course lines without empty parts', () => {
+    expect(formatCourseLine({ label: 'Dansmix', dayTime: 'Lördag 11:30-12:00', location: null, level: '5-7 år' }))
+      .toBe('Dansmix, Lördag 11:30-12:00, 5-7 år')
+  })
+})
