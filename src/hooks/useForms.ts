@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   checkInSubmission,
+  deleteSubmissions,
   fetchFormBundle,
   fetchForms,
   fetchFormSubmissions,
@@ -9,7 +10,9 @@ import {
   submitForm,
   type FormEditorInput,
   type FormField,
+  type FormSubmission,
 } from '../services/formsService'
+import { removeSubmissions } from '../utils/formSubmissionDeletion'
 
 export function useForms() {
   return useQuery({
@@ -70,6 +73,22 @@ export function useCheckInSubmission(formId: string | null) {
       checkInSubmission(submissionId, checkedIn, checkedInBy),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['form-submissions', formId] })
+    },
+  })
+}
+
+export function useDeleteSubmissions(formId: string | null) {
+  const qc = useQueryClient()
+  const queryKey = ['form-submissions', formId]
+  return useMutation({
+    mutationFn: (submissionIds: string[]) => deleteSubmissions(submissionIds),
+    // En pågående hämtning får inte lägga tillbaka raderna efter raderingen.
+    onMutate: () => qc.cancelQueries({ queryKey }),
+    onSuccess: (deletedIds) => {
+      qc.setQueryData<FormSubmission[]>(queryKey, (current) => removeSubmissions(current, deletedIds))
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey })
     },
   })
 }
