@@ -62,7 +62,7 @@ export function PublicForm() {
     return (
       <PublicShell embedded={embedded}>
         <div className="flex items-center justify-center py-24">
-          <Loader2 className="w-6 h-6 animate-spin text-brand-dark" />
+          <Loader2 className="h-6 w-6 animate-spin text-[#DD5C86]" />
         </div>
       </PublicShell>
     )
@@ -71,9 +71,9 @@ export function PublicForm() {
   if (isError || !data) {
     return (
       <PublicShell embedded={embedded}>
-        <div className="card p-8 text-center">
-          <p className="text-lg font-bold text-brand-dark">Formuläret kunde inte hittas</p>
-          <p className="mt-2 text-sm text-slate-500">Det kan vara stängt eller länken kan vara fel.</p>
+        <div className="rounded-2xl border border-[#F4D1CE] bg-white p-8 text-center">
+          <p className="text-lg font-bold text-[#0F0005]">Formuläret kunde inte hittas</p>
+          <p className="mt-2 text-sm text-[#1A2E2E]">Det kan vara stängt eller länken kan vara fel.</p>
         </div>
       </PublicShell>
     )
@@ -82,10 +82,10 @@ export function PublicForm() {
   if (submitted) {
     return (
       <PublicShell embedded={embedded}>
-        <div className="card p-8 text-center">
-          <CheckCircle2 className="mx-auto mb-4 h-10 w-10 text-[#1e4025]" />
-          <p className="text-xl font-bold text-brand-dark">Tack, vi har tagit emot ditt svar.</p>
-          <p className="mt-2 text-sm text-slate-500">Din anmälan är nu registrerad.</p>
+        <div className="rounded-2xl border border-[#F4D1CE] bg-white p-8 text-center">
+          <CheckCircle2 className="mx-auto mb-4 h-10 w-10 text-[#DD5C86]" />
+          <p className="text-xl font-bold text-[#0F0005]">Tack, vi har tagit emot ditt svar.</p>
+          <p className="mt-2 text-sm text-[#1A2E2E]">Din anmälan är nu registrerad.</p>
         </div>
       </PublicShell>
     )
@@ -94,15 +94,15 @@ export function PublicForm() {
   return (
     <PublicShell embedded={embedded}>
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="space-y-2">
-          <img src="logo.png" alt="SDS" className="h-10 w-10 object-contain" />
-          <h1 className="text-3xl font-bold text-brand-dark">{data.form.title}</h1>
+        <div className="space-y-3">
+          <img src="logo.png" alt="Sollentuna Dans & Scenskola" className="h-12 w-12 object-contain" />
+          <h1 className="text-3xl font-bold text-[#0F0005]">{data.form.title}</h1>
           {data.form.description && (
-            <p className="max-w-2xl text-sm leading-6 text-slate-600 whitespace-pre-line">{data.form.description}</p>
+            <p className="max-w-2xl whitespace-pre-line text-sm leading-6 text-[#1A2E2E]">{data.form.description}</p>
           )}
         </div>
 
-        <div className="card divide-y divide-slate-100 overflow-hidden">
+        <div className="overflow-hidden rounded-2xl border border-[#F4D1CE] bg-white divide-y divide-[#F4D1CE]">
           {data.fields.map((field) => (
             <PublicField
               key={field.key}
@@ -118,7 +118,7 @@ export function PublicForm() {
         <button
           type="submit"
           disabled={submit.isLoading}
-          className="inline-flex items-center gap-2 rounded-full bg-brand-accentDark px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#a82d5c] disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-full bg-[#DD5C86] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#EE7A9F] focus:outline-none focus:ring-2 focus:ring-[#DD5C86] focus:ring-offset-2 disabled:opacity-60"
         >
           {submit.isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
           Skicka svar
@@ -130,7 +130,10 @@ export function PublicForm() {
 
 function PublicShell({ children, embedded }: { children: React.ReactNode; embedded: boolean }) {
   return (
-    <div data-public-form-shell className={`${embedded ? '' : 'min-h-screen '}bg-slate-50 px-4 py-8 sm:px-6`}>
+    <div
+      data-public-form-shell
+      className={`${embedded ? '' : 'min-h-screen '}bg-[#FDF6F5] px-4 py-8 text-[#1A2E2E] sm:px-6`}
+    >
       <main className="mx-auto max-w-3xl">
         {children}
       </main>
@@ -151,15 +154,15 @@ function PublicField({
   error?: string
   onChange: (value: unknown) => void
 }) {
-  const commonInput = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-brand-dark focus:outline-none focus:ring-2 focus:ring-brand-accent/40'
+  const commonInput = 'w-full rounded-xl border border-[#F4D1CE] bg-white px-3 py-2 text-sm text-[#1A2E2E] placeholder:text-[#1A2E2E]/50 focus:border-[#DD5C86] focus:outline-none focus:ring-2 focus:ring-[#DD5C86]/35'
 
   return (
-    <div className="p-5">
-      <label className="block text-sm font-bold text-brand-dark">
+    <div className="bg-white p-5">
+      <label className="block text-sm font-bold text-[#0F0005]">
         {field.label}
-        {field.required && <span className="text-brand-pinkDark"> *</span>}
+        {field.required && <span className="text-[#DD5C86]"> *</span>}
       </label>
-      {field.help_text && <p className="mt-1 text-xs text-slate-500">{field.help_text}</p>}
+      {field.help_text && <p className="mt-1 text-xs text-[#1A2E2E]">{field.help_text}</p>}
 
       <div className="mt-3">
         {field.type === 'long_text' ? (
@@ -174,7 +177,14 @@ function PublicField({
             {options.map((option) => {
               const selected = Array.isArray(value) && value.includes(option.key)
               return (
-                <label key={option.key} className={`rounded-xl border p-3 transition-colors ${selected ? 'border-brand-accent bg-slate-100' : 'border-slate-200 bg-white'}`}>
+                <label
+                  key={option.key}
+                  className={`cursor-pointer rounded-xl border p-3 transition-colors ${
+                    selected
+                      ? 'border-[#DD5C86] bg-[#F4D1CE]'
+                      : 'border-[#F4D1CE] bg-white hover:border-[#F192AC] hover:bg-[#FDF6F5]'
+                  }`}
+                >
                   <span className="flex items-start gap-3">
                     <input
                       type="checkbox"
@@ -183,7 +193,7 @@ function PublicField({
                         const current = Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
                         onChange(event.target.checked ? [...current, option.key] : current.filter((item) => item !== option.key))
                       }}
-                      className="mt-1 h-4 w-4 rounded border-slate-300 text-brand-dark focus:ring-brand-accent/40"
+                      className="mt-1 h-4 w-4 rounded border-[#F192AC] accent-[#DD5C86] text-[#DD5C86] focus:ring-[#DD5C86]/40"
                     />
                     <OptionText option={option} />
                   </span>
@@ -194,14 +204,21 @@ function PublicField({
         ) : field.type === 'radio' ? (
           <div className="grid gap-2">
             {options.map((option) => (
-              <label key={option.key} className={`rounded-xl border p-3 transition-colors ${value === option.key ? 'border-brand-accent bg-slate-100' : 'border-slate-200 bg-white'}`}>
+              <label
+                key={option.key}
+                className={`cursor-pointer rounded-xl border p-3 transition-colors ${
+                  value === option.key
+                    ? 'border-[#DD5C86] bg-[#F4D1CE]'
+                    : 'border-[#F4D1CE] bg-white hover:border-[#F192AC] hover:bg-[#FDF6F5]'
+                }`}
+              >
                 <span className="flex items-start gap-3">
                   <input
                     type="radio"
                     name={field.key}
                     checked={value === option.key}
                     onChange={() => onChange(option.key)}
-                    className="mt-1 h-4 w-4 border-slate-300 text-brand-dark focus:ring-brand-accent/40"
+                    className="mt-1 h-4 w-4 border-[#F192AC] accent-[#DD5C86] text-[#DD5C86] focus:ring-[#DD5C86]/40"
                   />
                   <OptionText option={option} />
                 </span>
@@ -229,7 +246,7 @@ function PublicField({
         )}
       </div>
 
-      {error && <p className="mt-2 text-xs font-medium text-status-critical">{error}</p>}
+      {error && <p className="mt-2 text-xs font-medium text-[#DD5C86]">{error}</p>}
     </div>
   )
 }
@@ -238,9 +255,9 @@ function OptionText({ option }: { option: FormOption }) {
   const details = [option.day_time, option.location, option.level].filter(Boolean)
   return (
     <span className="min-w-0">
-      <span className="block text-sm font-semibold text-brand-dark">{option.label}</span>
-      {option.description && <span className="mt-0.5 block text-xs leading-5 text-slate-600">{option.description}</span>}
-      {details.length > 0 && <span className="mt-1 block text-xs text-slate-500">{details.join(' · ')}</span>}
+      <span className="block text-sm font-semibold text-[#0F0005]">{option.label}</span>
+      {option.description && <span className="mt-0.5 block text-xs leading-5 text-[#1A2E2E]">{option.description}</span>}
+      {details.length > 0 && <span className="mt-1 block text-xs text-[#1A2E2E]">{details.join(' · ')}</span>}
     </span>
   )
 }
