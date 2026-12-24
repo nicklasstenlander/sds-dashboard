@@ -61,8 +61,14 @@ export function useFormSubmissions(formId: string | null) {
 
 export function useSubmitForm() {
   return useMutation({
-    mutationFn: ({ formId, answers, fields }: { formId: string; answers: Record<string, unknown>; fields: FormField[] }) =>
-      submitForm(formId, answers, fields),
+    // Standardläget pausar mutationen offline, så att knappen snurrar utan att felet visas.
+    networkMode: 'always',
+    mutationFn: ({ formId, answers, fields, submissionId }: {
+      formId: string
+      answers: Record<string, unknown>
+      fields: FormField[]
+      submissionId: string
+    }) => submitForm(formId, answers, fields, submissionId),
   })
 }
 

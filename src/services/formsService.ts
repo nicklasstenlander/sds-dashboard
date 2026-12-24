@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase'
 import { chunk } from '../utils/formSubmissionDeletion'
+import { FormSubmissionError, SUBMIT_TIMEOUT_MS, withTimeout } from '../utils/formSubmission'
 
 export type FormStatus = 'draft' | 'published' | 'closed'
 
@@ -210,7 +211,13 @@ export async function fetchFormSubmissions(formId: string): Promise<FormSubmissi
   return (data ?? []) as FormSubmission[]
 }
 
-export async function submitForm(formId: string, answers: Record<string, unknown>, fields: FormField[]): Promise<void> {
+export async function submitForm(
+  formId: string,
+  answers: Record<string, unknown>,
+  fields: FormField[],
+  submissionId: string,
+  timeoutMs = SUBMIT_TIMEOUT_MS,
+): Promise<void> {
   const optionFieldKeys = new Set(
     fields
       .filter((field) => ['checkboxes', 'radio', 'select', 'course_choice'].includes(field.type))
@@ -224,38 +231,42 @@ export async function submitForm(formId: string, answers: Record<string, unknown
   const respondentName = findAnswerValue(answers, fields, ['name', 'namn']) ?? null
   const respondentEmail = findTypedAnswerValue(answers, fields, 'email') ?? null
   const respondentPhone = findTypedAnswerValue(answers, fields, 'phone') ?? null
+
   // Anonymous inserts cannot SELECT the new row (RLS), so the client creates the id
   // and sends it with the confirmation request. Returning would break public submits.
-  const submissionId = createSubmissionId()
+  const { error, status } = await withTimeout(timeoutMs, (signal) =>
+    supabase
+      .from('form_submissions')
+      .insert({
+        id: submissionId,
+        form_id: formId,
+        respondent_name: respondentName,
+        respondent_email: respondentEmail,
+        respondent_phone: respondentPhone,
+        answers,
+        selected_option_keys: selectedOptionKeys,
+      })
+      .abortSignal(signal),
+  )
 
-  const { error } = await supabase.from('form_submissions').insert({
-    ...(submissionId ? { id: submissionId } : {}),
-    form_id: formId,
-    respondent_name: respondentName,
-    respondent_email: respondentEmail,
-    respondent_phone: respondentPhone,
-    answers,
-    selected_option_keys: selectedOptionKeys,
-  })
-
-  if (error) throw error
+  // Primärnyckeln på id är tabellens enda unika index. En dubblett betyder därför att
+  // ett tidigare försök sparades men att svaret aldrig kom fram. Mejlet begärs ändå,
+  // eftersom det försöket inte hann göra det. Edge-funktionen skickar högst ett per rad.
+  if (error && error.code !== UNIQUE_VIOLATION) {
+    throw new FormSubmissionError(status ? 'rejected' : 'network', { code: error.code, status })
+  }
 
   if (respondentEmail) {
     void sendFormConfirmation(formId, respondentEmail, submissionId)
   }
 }
 
-function createSubmissionId(): string | undefined {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-  return undefined
-}
+const UNIQUE_VIOLATION = '23505'
 
-async function sendFormConfirmation(formId: string, email: string, submissionId?: string): Promise<void> {
+async function sendFormConfirmation(formId: string, email: string, submissionId: string): Promise<void> {
   try {
     const { error } = await supabase.functions.invoke('send-form-confirmation', {
-      body: submissionId ? { formId, email, submissionId } : { formId, email },
+      body: { formId, email, submissionId },
     })
     if (error) {
       console.error('Kunde inte skicka bekräftelsemejl:', error)

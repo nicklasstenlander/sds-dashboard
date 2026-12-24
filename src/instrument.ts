@@ -22,6 +22,8 @@ if (dsn) {
     dsn,
     environment: import.meta.env.MODE,
     release: __SENTRY_RELEASE__,
+    // Sparar händelser som inte går att skicka offline och skickar dem senare.
+    transport: Sentry.makeBrowserOfflineTransport(Sentry.makeFetchTransport),
     integrations: [
       Sentry.reactRouterBrowserTracingIntegration({
         useEffect,

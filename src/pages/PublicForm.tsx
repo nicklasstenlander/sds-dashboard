@@ -1,21 +1,29 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { CheckCircle2, Loader2 } from 'lucide-react'
+import * as Sentry from '@sentry/react'
 import { usePublicForm, useSubmitForm } from '../hooks/useForms'
 import type { FormField, FormOption } from '../services/formsService'
+import { FormSubmissionError, nextAttempt, type SubmissionAttempt } from '../utils/formSubmission'
 import {
   isEmbeddedInIframe,
   notifyPublicFormHeight,
   notifyPublicFormSubmitted,
 } from '../utils/publicFormEmbed'
 
+// PostgREST: formuläret finns inte eller är inte längre publicerat.
+const NO_ROWS = 'PGRST116'
+
 export function PublicForm() {
   const { slug } = useParams()
-  const { data, isLoading, isError } = usePublicForm(slug)
+  const { data, isLoading, isError, error: loadError } = usePublicForm(slug)
+  // En misslyckad omhämtning får inte ta bort ett formulär som någon håller på att fylla i.
+  const unavailable = !data || (isError && (loadError as { code?: string } | null)?.code === NO_ROWS)
   const submit = useSubmitForm()
   const [answers, setAnswers] = useState<Record<string, unknown>>({})
   const [submitted, setSubmitted] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const attempt = useRef<SubmissionAttempt | null>(null)
   const embedded = isEmbeddedInIframe()
 
   const optionsByField = useMemo(() => {
@@ -53,7 +61,19 @@ export function PublicForm() {
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
 
-    await submit.mutateAsync({ formId: data.form.id, answers, fields: data.fields })
+    attempt.current = nextAttempt(attempt.current, data.form.id, answers)
+    try {
+      await submit.mutateAsync({
+        formId: data.form.id,
+        answers,
+        fields: data.fields,
+        submissionId: attempt.current.id,
+      })
+    } catch (error) {
+      reportSubmitError(error, data.form.id)
+      return
+    }
+
     setSubmitted(true)
     notifyPublicFormSubmitted()
   }
@@ -68,7 +88,7 @@ export function PublicForm() {
     )
   }
 
-  if (isError || !data) {
+  if (unavailable) {
     return (
       <PublicShell embedded={embedded}>
         <div className="rounded-2xl border border-[#F4D1CE] bg-white p-8 text-center">
@@ -115,6 +135,12 @@ export function PublicForm() {
           ))}
         </div>
 
+        {submit.isError && (
+          <p role="alert" className="rounded-xl border border-[#DD5C86] bg-white p-4 text-sm font-medium text-[#0F0005]">
+            Anmälan kunde inte skickas. Kontrollera uppkopplingen och försök igen.
+          </p>
+        )}
+
         <button
           type="submit"
           disabled={submit.isLoading}
@@ -126,6 +152,18 @@ export function PublicForm() {
       </form>
     </PublicShell>
   )
+}
+
+function reportSubmitError(error: unknown, formId: string) {
+  const failure = error instanceof FormSubmissionError ? error : null
+  Sentry.captureException(error, {
+    tags: {
+      form_id: formId,
+      submit_failure: failure?.reason ?? 'unexpected',
+      submit_status: failure?.status,
+      submit_code: failure?.code,
+    },
+  })
 }
 
 function PublicShell({ children, embedded }: { children: React.ReactNode; embedded: boolean }) {
