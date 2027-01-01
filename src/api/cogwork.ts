@@ -2,7 +2,7 @@ import { staffAuthHeaders, VIA_PROXY } from '../lib/proxyAuth'
 import type { ApiConfig, Event, EventsResponse, BookingsResponse, UsersResponse } from '../types/cogwork'
 
 // In dev, Vite proxies /api/public → https://dans.se to avoid CORS.
-// In production (GitHub Pages) we call the API directly.
+// In production we call the API directly.
 const BASE = import.meta.env.DEV ? '/api/public' : 'https://dans.se/api/public'
 const PROXY_URL = import.meta.env.VITE_PROXY_URL ?? 'https://sds-cogwork-proxy.nicklas-stenlander.workers.dev'
 
