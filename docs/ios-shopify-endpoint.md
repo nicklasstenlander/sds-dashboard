@@ -6,21 +6,17 @@
 https://raw.githubusercontent.com/nicklasstenlander/sds-dashboard/HEAD/public/data/shopify.json
 ```
 
-That file is no longer published. After this change, Shopify data is served only by the `sds-shopify-cache` Worker, and only to logged-in staff.
+On `main` that committed file is currently empty (`updatedAt: null`). The full order dump is **not** in git. After this change, Shopify data is served only by the `sds-shopify-cache` Worker, and only to logged-in staff.
 
 Nicklas updates the iOS app in Xcode. This repo does not change `iOS-SDSCORE`.
 
 ## URL
 
 ```
-GET {VITE_SHOPIFY_CACHE_URL}
+GET https://sds-shopify-cache.nicklas-stenlander.workers.dev/
 ```
 
-Use the deployed Worker URL, for example:
-
-```
-https://sds-shopify-cache.<your-subdomain>.workers.dev/
-```
+That hostname follows Worker name `sds-shopify-cache`, `workers_dev: true`, and the account subdomain `nicklas-stenlander`. The Worker is not deployed until this PR is merged.
 
 `GET /` is the only data route. There is no `/public/data/shopify.json` on this Worker.
 
@@ -91,3 +87,13 @@ Keep using `JSONDecoder` with the current `CodingKeys`. No new keys are required
 | 503 | `{ "error": "cache_empty" }` | Cron has not written KV yet |
 | 503 | `{ "error": "role_lookup_failed" }` | Supabase role lookup failed |
 | 503 | `{ "error": "cache_unavailable" }` | KV read failed |
+
+## Current public copies of the old file
+
+`core.sollentunadansochscenskola.se` has pointed at Cloudflare Pages (`sds-core`) since 16:55 on 2027-01-01, with a valid certificate. GitHub Pages still publishes in parallel, but the custom domain no longer points there.
+
+Until this PR is merged and Pages production is rebuilt, the last Pages deploy can still serve `/data/shopify.json` on `sds-core.pages.dev` and on the custom domain. After that rebuild, the leftover full dump is only on GitHub Pages:
+
+- `https://nicklasstenlander.github.io/sds-dashboard/data/shopify.json`
+
+`https://raw.githubusercontent.com/nicklasstenlander/sds-dashboard/HEAD/public/data/shopify.json` currently returns the empty committed file. After merge that path is gone from the repo. Both leftovers disappear when GitHub Pages is turned off or the repo becomes private.

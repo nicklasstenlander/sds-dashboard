@@ -251,6 +251,26 @@ test("partial Shopify fetch keeps previous KV data", async () => {
   assert.equal(kv.store.get("shopify:data:v1"), JSON.stringify(previousPayload));
 });
 
+test("cron without Shopify secrets keeps KV empty", async () => {
+  const kv = makeKv();
+  const env = makeEnv({
+    SHOPIFY_CACHE: kv,
+    SHOPIFY_ACCESS_TOKEN: "",
+    SHOPIFY_CLIENT_ID: "",
+    SHOPIFY_SECRET: "",
+  });
+  const result = await refreshShopifyCache(env);
+  assert.equal(result.wrote, false);
+  assert.equal(kv.store.has("shopify:data:v1"), false);
+});
+
+test("GET returns 503 when KV is empty", async () => {
+  const token = await signJwt({ sub: USER_ID, exp: Math.floor(Date.now() / 1000) + 3600 });
+  const res = await worker.fetch(staffRequest(token), makeEnv());
+  assert.equal(res.status, 503);
+  assert.deepEqual(await res.json(), { error: "cache_empty" });
+});
+
 test("empty Shopify payload does not overwrite previous KV data", async () => {
   mockNetwork({ orders: [], products: [] });
   const kv = makeKv({ "shopify:data:v1": JSON.stringify(previousPayload) });

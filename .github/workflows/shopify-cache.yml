@@ -38,10 +38,14 @@ jobs:
             exit 1
           fi
 
-      - name: Refuse placeholder KV namespace id
+      - name: Check KV namespace id
         run: |
+          if ! grep -q '"id": "95253ce9cf09423992b963d2aea1414e"' workers/shopify-cache/wrangler.jsonc; then
+            echo "workers/shopify-cache/wrangler.jsonc must bind KV namespace 95253ce9cf09423992b963d2aea1414e"
+            exit 1
+          fi
           if grep -q 'REPLACE_WITH_KV_NAMESPACE_ID' workers/shopify-cache/wrangler.jsonc; then
-            echo "Replace REPLACE_WITH_KV_NAMESPACE_ID in workers/shopify-cache/wrangler.jsonc before deploy"
+            echo "KV namespace id is still a placeholder"
             exit 1
           fi
 

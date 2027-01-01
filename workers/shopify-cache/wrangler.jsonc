@@ -20,9 +20,8 @@
   "kv_namespaces": [
     {
       "binding": "SHOPIFY_CACHE",
-      // PLATSHÅLLARE: byt mot id från `npx wrangler kv namespace create SHOPIFY_CACHE`
-      // innan deploy. Lämna inte den här strängen i produktion.
-      "id": "REPLACE_WITH_KV_NAMESPACE_ID"
+      // Namespace title: sds-shopify-cache-SHOPIFY_CACHE
+      "id": "95253ce9cf09423992b963d2aea1414e"
     }
   ],
   "vars": {
