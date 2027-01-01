@@ -92,7 +92,7 @@ export function Shop() {
   const [period, setPeriod] = useState<Period>('month')
   const [periodValue, setPeriodValue] = useState(() => periodDefaultValue('month'))
   const [page, setPage] = useState(0)
-  const { data, isLoading, isError, isFetching } = useShopify()
+  const { data, isLoading, isError, isFetching, error } = useShopify()
 
   const allOrders = data?.orders ?? []
   const products  = data?.products ?? []
@@ -135,8 +135,7 @@ export function Shop() {
           <ShoppingBag className="w-10 h-10 text-slate-200" />
           <p className="font-semibold text-slate-500">Ingen Shopify-data tillgänglig</p>
           <p className="text-sm text-slate-600 max-w-xs">
-            Data hämtas via GitHub Actions vid varje deploy. Lägg till{' '}
-            <code className="bg-slate-100 px-1 rounded text-xs">SHOPIFY_ACCESS_TOKEN</code> som repository secret.
+            {shopErrorMessage(error)}
           </p>
         </div>
       </div>
@@ -475,6 +474,19 @@ function computeProductStats(orders: ShopifyOrder[], _products: import('../hooks
     }
   }
   return Object.entries(stats).map(([title, s]) => ({ title, ...s })).sort((a, b) => b.revenue - a.revenue)
+}
+
+function shopErrorMessage(error: unknown): string {
+  const status = error && typeof error === 'object' && 'status' in error
+    ? Number((error as { status: number }).status)
+    : 0
+  if (status === 401) return 'Logga in igen för att se shopdata.'
+  if (status === 403) return 'Din roll har inte behörighet att se shopdata.'
+  if (status === 503) return 'Shopify-cachen är inte tillgänglig ännu. Försök igen om en stund.'
+  if (error instanceof Error && error.message.includes('VITE_SHOPIFY_CACHE_URL')) {
+    return 'Shopify-endpointen är inte konfigurerad. Sätt VITE_SHOPIFY_CACHE_URL och bygg om.'
+  }
+  return 'Kunde inte hämta shopdata. Kontrollera inloggningen och försök igen.'
 }
 
 function ShopSkeleton() {

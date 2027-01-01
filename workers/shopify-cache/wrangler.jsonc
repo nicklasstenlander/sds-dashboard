@@ -1,0 +1,32 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "sds-shopify-cache",
+  "main": "worker.js",
+  "compatibility_date": "2027-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  // Behåll dashboard-variabler vid deploy. Secrets sätts med wrangler secret put.
+  "keep_vars": true,
+  "upload_source_maps": true,
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true },
+    "traces": { "enabled": true, "head_sampling_rate": 0.05 }
+  },
+  "triggers": {
+    // Endast ETT cron-schema. Kontot har 5 platser och 3 används redan.
+    "crons": ["*/15 * * * *"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "SHOPIFY_CACHE",
+      // PLATSHÅLLARE: byt mot id från `npx wrangler kv namespace create SHOPIFY_CACHE`
+      // innan deploy. Lämna inte den här strängen i produktion.
+      "id": "REPLACE_WITH_KV_NAMESPACE_ID"
+    }
+  ],
+  "vars": {
+    "SHOPIFY_SHOP": "sollentuna-dans-scenskola.myshopify.com",
+    "SUPABASE_URL": "https://vuokkdtyhmhkvfizsnwm.supabase.co"
+  }
+}
