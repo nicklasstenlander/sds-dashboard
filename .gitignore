@@ -2,6 +2,7 @@ node_modules
 dist
 .env
 .env.local
+.wrangler
 supabase/functions/.env
 
 # Nedladdad live-källa från secure-cogwork-proxy.mjs --pull (aldrig committa)
